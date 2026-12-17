@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pachakuti: Crónicas de Vilcabamba (HD-2D RPG)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/rpg-vilcabamba.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-viewport">
+    <canvas id="hd2d-canvas"></canvas>
+
+    <!-- HUD Superior: Héroe, Selector de 4 Mundos y 10 Zonas (400 Retos) -->
+    <header id="hud-top" class="stone-panel">
+      <div class="hero-status">
+        <div class="hero-badge-row">
+          <span class="hero-emblem">👑</span>
+          <div>
+            <span id="hud-hero-name" class="gold-text">Manco Inca</span>
+            <span id="hud-world-title" class="world-subtitle">Mundo 1 · Cantidad (100 retos)</span>
+          </div>
+        </div>
+        <div class="stat-bars">
+          <div class="bar-group">
+            <label>❤️ PV</label>
+            <progress id="hud-hp-bar" value="100" max="100"></progress>
+            <span id="hud-hp-text">100/100</span>
+          </div>
+          <div class="bar-group">
+            <label>⚡ Kallpa</label>
+            <progress id="hud-kallpa-bar" value="50" max="50"></progress>
+            <span id="hud-kallpa-text">50/50</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selectores de Mundo (4) y Zona (10 x 10 = 100 etapas) -->
+      <div class="world-nav-controls">
+        <select id="select-world" class="tactile-select gold-select" aria-label="Seleccionar Mundo">
+          <option value="1">Mundo 1: Manco Inca (Cantidad)</option>
+          <option value="2">Mundo 2: Sayri Túpac (Regularidad)</option>
+          <option value="3">Mundo 3: Titu Cusi (Datos)</option>
+          <option value="4">Mundo 4: Túpac Amaru I (Forma)</option>
+        </select>
+
+        <select id="select-zone" class="tactile-select" aria-label="Seleccionar Zona">
+          <option value="1">Zona 1 (Etapas 1–10)</option>
+          <option value="2">Zona 2 (Etapas 11–20)</option>
+          <option value="3">Zona 3 (Etapas 21–30)</option>
+          <option value="4">Zona 4 (Etapas 31–40)</option>
+          <option value="5">Zona 5 (Etapas 41–50)</option>
+          <option value="6">Zona 6 (Etapas 51–60)</option>
+          <option value="7">Zona 7 (Etapas 61–70)</option>
+          <option value="8">Zona 8 (Etapas 71–80)</option>
+          <option value="9">Zona 9 (Etapas 81–90)</option>
+          <option value="10">Zona 10 (Etapas 91–100)</option>
+        </select>
+      </div>
+
+      <!-- Brújula de Objetivo RPG -->
+      <div id="quest-tracker" class="quest-pill">
+        <span class="quest-icon">🧭</span>
+        <div>
+          <small id="hud-progress-counter">PROGRESO: 0/100</small>
+          <strong id="hud-quest-text">Cargando misiones de Vilcabamba...</strong>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <span id="hud-gold" class="gold-badge">🌽 30</span>
+        <span id="hud-difficulty" class="diff-badge">Básico</span>
+        <button id="btn-logout" type="button" class="tactile-btn small" title="Cambiar de estudiante">Salir</button>
+        <button id="btn-audio" type="button" class="tactile-btn small" title="Sonido (tecla M)" aria-pressed="true">🔊</button>
+        <button id="btn-tambo" type="button" class="tactile-btn small" title="Tienda, equipo y alforja (tecla T)">🏺 Tambo</button>
+        <button id="btn-toggle-fx" class="tactile-btn small" title="Activar o desactivar Tilt-Shift y Bloom">
+          ✨ FX: ON
+        </button>
+        <select id="select-fx-quality" class="tactile-select" aria-label="Calidad gráfica">
+          <option value="high" selected>Alto</option>
+          <option value="medium">Medio</option>
+          <option value="low">Bajo</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Prompt Contextual Flotante al Acercarse a NPCs, Acertijos o Portales -->
+    <div id="interaction-prompt" class="interaction-banner hidden">
+      <span id="interaction-icon">💬</span>
+      <span id="interaction-label">Acércate para interactuar</span>
+      <button id="btn-interact-now" class="tactile-btn gold small">Interactuar [E]</button>
+    </div>
+
+    <!-- Controles Táctiles / Guía Rápida Inferior -->
+    <div id="hud-bottom-controls">
+      <div class="virtual-dpad" aria-label="Controles de movimiento">
+        <button data-key="KeyW" class="dpad-btn up">▲</button>
+        <div class="dpad-mid">
+          <button data-key="KeyA" class="dpad-btn left">◀</button>
+          <span class="dpad-center">🧭</span>
+          <button data-key="KeyD" class="dpad-btn right">▶</button>
+        </div>
+        <button data-key="KeyS" class="dpad-btn down">▼</button>
+      </div>
+
+      <div class="controls-legend stone-panel">
+        <span><strong>Mover:</strong> WASD / Flechas / Clic en el suelo</span>
+        <span><strong>Interactuar / Reto:</strong> Tecla <kbd>E</kbd> o clic en Portal</span>
+      </div>
+    </div>
+
+    <!-- Superposición de Combate y Pizarra Matemática -->
+    <section id="battle-overlay" class="hidden" aria-live="polite">
+      <div id="solar-timer-container" class="stone-panel">
+        <span id="battle-enemy-label">⚔️ Duelo</span>
+        <span>· ☀️ Crítico (+50%):</span>
+        <progress id="solar-timer-bar" value="100" max="100"></progress>
+      </div>
+
+      <div id="math-board-panel" class="stone-panel math-chalkboard">
+        <div class="amauta-guide">
+          <strong id="amauta-title">Sabiduría del Amauta</strong>
+          <p id="math-prompt-text">Cargando reto matemático...</p>
+        </div>
+        <div id="math-visual-aid" class="visual-aid-canvas"></div>
+        <div id="math-options-grid" class="options-grid"></div>
+        <div id="math-hint-box" class="hint-box hidden"></div>
+      </div>
+
+      <div id="battle-actions-bar" class="stone-panel action-bar">
+        <button id="btn-act-attack" class="tactile-btn gold">⚔️ Atacar con Champi</button>
+        <button id="btn-act-quipu" class="tactile-btn">📿 Sabiduría de Quipu</button>
+        <button id="btn-act-bag" class="tactile-btn">🎒 Alforja de Tambo</button>
+        <button id="btn-act-defend" class="tactile-btn">🛡️ Defender</button>
+      </div>
+    </section>
+
+    <!-- Diálogo de Exploración estilo Paper Mario -->
+    <footer id="dialog-box" class="stone-panel hidden">
+      <div class="dialog-header">
+        <h4 id="dialog-speaker" class="gold-text">Chasqui</h4>
+        <span class="dialog-tag">Crónica de Vilcabamba</span>
+      </div>
+      <p id="dialog-text"></p>
+      <div id="dialog-actions">
+        <button id="btn-dialog-next" class="tactile-btn gold small">Continuar [Espacio] ▶</button>
+      </div>
+    </footer>
+
+    <!-- Ingreso por estudiante -->
+    <dialog id="auth-dialog" class="stone-panel" aria-labelledby="auth-title">
+      <form id="auth-form">
+        <h2 id="auth-title" class="gold-text">¿Quién va a jugar?</h2>
+        <label>Tu usuario <input name="username" required minlength="3" maxlength="30" autocomplete="off"></label>
+        <label>Tu clave <input name="password" type="password" required minlength="4" autocomplete="off"></label>
+        <p id="auth-error" role="status"></p>
+        <button class="tactile-btn gold" value="login">Entrar</button>
+        <button class="tactile-btn small" value="register">Soy nuevo: crear mi cuenta</button>
+      </form>
+    </dialog>
+
+    <!-- Tambo: tienda, equipo y alforja -->
+    <dialog id="tambo-dialog" class="stone-panel" aria-labelledby="tambo-title">
+      <header class="tambo-head">
+        <h2 id="tambo-title" class="gold-text">Tambo</h2>
+        <button id="tambo-close" type="button" class="tactile-btn small">Cerrar [Esc]</button>
+      </header>
+      <p id="tambo-summary"></p>
+      <nav class="tambo-tabs">
+        <button type="button" class="tactile-btn" data-tab="shop">Tienda</button>
+        <button type="button" class="tactile-btn" data-tab="gear">Equipo</button>
+        <button type="button" class="tactile-btn" data-tab="bag">Alforja</button>
+      </nav>
+      <p id="tambo-status" role="status"></p>
+      <canvas id="tambo-preview" width="256" height="256" role="img" aria-label="Tu héroe con el equipo puesto" hidden></canvas>
+      <ul id="tambo-list"></ul>
+    </dialog>
+
+    <!-- Pantalla de Carga Interactiva HD-2D -->
+    <div id="hd2d-loading-screen" class="loading-overlay">
+      <canvas id="loading-canvas"></canvas>
+      <div class="loading-hud stone-panel">
+        <p id="loading-status-text" class="gold-text">Preparando crónica de Vilcabamba...</p>
+        <div class="loading-progress-track">
+          <div id="loading-progress-fill" class="loading-progress-fill"></div>
+        </div>
+        <span class="loading-hint">Usa ◀ ▶, A / D o haz clic en el camino para caminar mientras carga</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/navegador.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

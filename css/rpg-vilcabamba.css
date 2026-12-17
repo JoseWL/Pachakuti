@@ -1,0 +1,622 @@
+:root {
+  --stone-bg: rgba(18, 22, 33, 0.88);
+  --stone-border: rgba(250, 204, 21, 0.55);
+  --gold-primary: #facc15;
+  --gold-deep: #b45309;
+  --emerald-hp: #10b981;
+  --amber-kallpa: #f59e0b;
+  --chalkboard-bg: #14362b;
+  --text-light: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #070b14;
+  color: var(--text-light);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#game-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#hd2d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Paneles tallados en piedra y oro estilo Paper Mario */
+.stone-panel {
+  background: var(--stone-bg);
+  border: 2px solid var(--stone-border);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.gold-text {
+  font-family: "Cinzel", serif;
+  color: #fef08a;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+
+/* HUD Superior */
+#hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 15;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.hero-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-emblem {
+  font-size: 1.6rem;
+  filter: drop-shadow(0 2px 6px rgba(250, 204, 21, 0.6));
+}
+
+.world-subtitle {
+  display: block;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.stat-bars {
+  display: flex;
+  gap: 12px;
+}
+
+.bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.bar-group progress {
+  width: 96px;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+}
+
+#hud-hp-bar::-webkit-progress-bar { background: #1e293b; border-radius: 999px; }
+#hud-hp-bar::-webkit-progress-value { background: linear-gradient(90deg, #059669, #34d399); border-radius: 999px; }
+
+#hud-kallpa-bar::-webkit-progress-bar { background: #1e293b; border-radius: 999px; }
+#hud-kallpa-bar::-webkit-progress-value { background: linear-gradient(90deg, #d97706, #fbbf24); border-radius: 999px; }
+
+/* Brújula de Misión Activa */
+.quest-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  padding: 6px 14px;
+  border-radius: 12px;
+  max-width: 420px;
+}
+
+.quest-icon {
+  font-size: 1.3rem;
+}
+
+.quest-pill small {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--gold-primary);
+  letter-spacing: 0.8px;
+}
+
+.quest-pill strong {
+  font-size: 0.82rem;
+  color: #fff;
+}
+
+/* Botones y Controles */
+.hud-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gold-badge, .diff-badge {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.gold-badge {
+  background: rgba(234, 179, 8, 0.22);
+  border: 1px solid var(--gold-primary);
+  color: #fef08a;
+}
+
+.diff-badge {
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+}
+
+.tactile-btn {
+  background: linear-gradient(180deg, #334155, #1e293b);
+  color: #f8fafc;
+  border: 2px solid rgba(250, 204, 21, 0.45);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0f172a;
+  transition: transform 0.08s ease, filter 0.15s ease;
+}
+
+.tactile-btn:hover {
+  filter: brightness(1.15);
+}
+
+.tactile-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0f172a;
+}
+
+.tactile-btn.gold {
+  background: linear-gradient(180deg, #facc15, #d97706);
+  color: #0f172a;
+  border-color: #fef08a;
+  box-shadow: 0 4px 0 #78350f;
+}
+
+.tactile-btn.small {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+.tactile-select {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+/* Banner de Interacción por Proximidad */
+.interaction-banner {
+  position: absolute;
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 2px solid var(--gold-primary);
+  padding: 8px 16px;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+  animation: pulseFloat 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseFloat {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -4px); }
+}
+
+/* Controles Inferiores (D-Pad + Leyenda) */
+#hud-bottom-controls {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 14;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.virtual-dpad {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.75);
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.dpad-mid {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dpad-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: #1e293b;
+  color: #fef08a;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.dpad-btn:active {
+  background: #d97706;
+  color: #0f172a;
+}
+
+.dpad-center {
+  width: 32px;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.controls-legend {
+  pointer-events: auto;
+  padding: 8px 14px;
+  display: flex;
+  gap: 16px;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+
+.controls-legend kbd {
+  background: #334155;
+  border: 1px solid #facc15;
+  color: #fef08a;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 800;
+}
+
+/* Diálogo estilo Paper Mario */
+#dialog-box {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(740px, 92vw);
+  z-index: 25;
+  padding: 16px 20px;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.dialog-tag {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+#dialog-text {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: #f1f5f9;
+  margin-bottom: 12px;
+}
+
+#dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Superposición de Combate y Pizarra Matemática */
+#battle-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  padding: 86px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.25), rgba(7, 11, 20, 0.72));
+}
+
+#solar-timer-container {
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+#solar-timer-bar {
+  width: 220px;
+  height: 12px;
+  border-radius: 999px;
+  appearance: none;
+}
+
+#solar-timer-bar::-webkit-progress-bar { background: #1e293b; border-radius: 999px; }
+#solar-timer-bar::-webkit-progress-value { background: linear-gradient(90deg, #f59e0b, #fef08a); border-radius: 999px; }
+
+.math-chalkboard {
+  width: min(760px, 94vw);
+  background: linear-gradient(180deg, #163a2e, #0f2920);
+  border: 3px solid #d97706;
+  padding: 18px 22px;
+}
+
+.amauta-guide strong {
+  color: #fde047;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+#math-prompt-text {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+.visual-aid-canvas {
+  margin: 12px 0;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 10px;
+  font-family: monospace;
+  font-size: 0.92rem;
+  color: #a7f3d0;
+  text-align: center;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hint-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.16);
+  border-left: 4px solid #facc15;
+  font-size: 0.85rem;
+  color: #fef08a;
+}
+
+.action-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 10px 14px;
+}
+
+/* Pantalla de Carga Interactiva HD-2D */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #070b14;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: opacity 0.35s ease;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#loading-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.loading-hud {
+  position: relative;
+  z-index: 2;
+  width: min(580px, 90vw);
+  margin-bottom: 22px;
+  padding: 12px 18px;
+  text-align: center;
+}
+
+#loading-status-text {
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.loading-progress-track {
+  width: 100%;
+  height: 10px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+}
+
+.loading-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #d97706, #facc15);
+  transition: width 0.25s ease-out;
+}
+
+.loading-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+@media (max-width: 768px) {
+  .controls-legend { display: none; }
+  .options-grid { grid-template-columns: 1fr; }
+}
+/* ===== Portal de batalla: transición y cinemática de arena ===== */
+#portal-transition {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 244, 196, 1) 0%, rgba(255, 196, 80, 0.97) 35%, rgba(150, 70, 10, 0.96) 100%);
+}
+#portal-transition .pt-swirl {
+  position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.55) 0deg 6deg, rgba(255, 200, 90, 0) 6deg 18deg);
+  mask-image: radial-gradient(circle, transparent 0 4%, #000 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 4%, #000 30%, transparent 70%);
+  animation: ptSpin 1.1s linear infinite;
+}
+#portal-transition .pt-core {
+  position: absolute; left: 50%; top: 50%; width: 34vmin; height: 34vmin; margin: -17vmin 0 0 -17vmin; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0.9) 35%, rgba(255, 220, 120, 0) 72%);
+  filter: blur(6px);
+}
+#portal-transition[data-state="in"] { opacity: 1; transition: opacity 0.38s ease-in; }
+#portal-transition[data-state="out"] { opacity: 0; transition: opacity 0.95s ease-out; }
+#portal-transition[data-state="hurt"] {
+  opacity: 0.55; transition: opacity 0.06s linear;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 0, 0, 0) 35%, rgba(190, 10, 20, 0.95) 100%);
+}
+#portal-transition[data-state="hurt"] .pt-swirl, #portal-transition[data-state="hurt"] .pt-core { display: none; }
+@keyframes ptSpin { to { transform: rotate(360deg); } }
+
+#arena-banner {
+  position: fixed; left: 50%; top: 17%; transform: translateX(-50%); z-index: 40; pointer-events: none; text-align: center;
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 54px; min-width: 340px; color: #fff7dd;
+  background: linear-gradient(90deg, rgba(20, 10, 0, 0) 0%, rgba(20, 10, 0, 0.78) 18%, rgba(20, 10, 0, 0.78) 82%, rgba(20, 10, 0, 0) 100%);
+  border-top: 2px solid rgba(250, 204, 21, 0.9); border-bottom: 2px solid rgba(250, 204, 21, 0.9);
+  font-family: 'Cinzel', 'Plus Jakarta Sans', serif; text-shadow: 0 2px 10px #000; opacity: 0;
+}
+#arena-banner.hidden { display: none; }
+#arena-banner small { letter-spacing: 0.22em; font-size: 0.78rem; text-transform: uppercase; color: #fcd34d; }
+#arena-banner strong { font-size: clamp(1.5rem, 3.4vw, 2.5rem); letter-spacing: 0.04em; }
+#arena-banner span { font-size: 0.95rem; color: #fde7a5; }
+#arena-banner.boss { border-color: rgba(255, 80, 90, 0.95); }
+#arena-banner.boss strong { color: #ff9aa2; }
+#arena-banner.play { animation: bannerIn 1.9s ease-out forwards; }
+@keyframes bannerIn {
+  0% { opacity: 0; transform: translateX(-50%) scaleX(0.6); }
+  14% { opacity: 1; transform: translateX(-50%) scaleX(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+@media (prefers-reduced-motion: reduce) { #portal-transition .pt-swirl { animation: none; } }
+
+/* ===== Duelo en arena 3D: deja libre la escena y baja el panel ===== */
+#battle-overlay {
+  justify-content: flex-start;
+  gap: 10px;
+  background: linear-gradient(to top, rgba(7, 11, 20, 0.78) 0%, rgba(7, 11, 20, 0.35) 34%, rgba(7, 11, 20, 0) 55%);
+}
+#battle-overlay #math-board-panel { margin-top: auto; width: min(920px, 100%); }
+@media (max-height: 760px) {
+  #battle-overlay { padding-top: 78px; }
+  #battle-overlay #math-board-panel { transform: scale(0.94); transform-origin: bottom center; }
+}
+
+/* ===== Medidor de rendimiento (F3) ===== */
+#perf-overlay {
+  position: fixed; left: 8px; bottom: 8px; z-index: 95; pointer-events: none; padding: 4px 10px; border-radius: 8px;
+  font: 600 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #bbf7d0; background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(74, 222, 128, 0.4);
+}
+#perf-overlay.hidden, #perf-toast.hidden { display: none; }
+#perf-toast {
+  position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 96; pointer-events: none; max-width: 90vw; text-align: center;
+  padding: 10px 18px; border-radius: 12px; font: 700 14px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #fff7dd;
+  background: rgba(120, 53, 15, 0.95); border: 2px solid #facc15; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+/* Tambo: tienda, equipo y alforja */
+#tambo-dialog { margin: auto; width: min(640px, 94vw); max-height: 88vh; padding: 16px; color: var(--text-light); background: #141a28; }
+#tambo-dialog[open] { display: flex; flex-direction: column; gap: 10px; }
+#tambo-dialog::backdrop { background: rgba(7, 11, 20, 0.7); }
+.tambo-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#tambo-summary { font-weight: 700; font-size: 0.9rem; }
+.tambo-tabs { display: flex; gap: 8px; }
+.tambo-tabs button { flex: 1; }
+.tambo-tabs button[aria-pressed="true"] { background: var(--chalkboard-bg); border-color: var(--gold-primary); color: #fef08a; }
+#tambo-status { min-height: 1.3em; color: #fde68a; font-weight: 700; }
+#tambo-list { list-style: none; overflow-y: auto; min-height: 0; }
+.tambo-category { font-family: "Cinzel", serif; color: #fef08a; padding: 10px 0 2px; }
+.tambo-item { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid rgba(250, 204, 21, 0.2); }
+.tambo-item p { font-size: 0.82rem; color: #cbd5e1; }
+.tambo-item small { color: #6ee7b7; font-weight: 700; }
+.tambo-icon { font-size: 1.7rem; text-align: center; }
+#tambo-dialog button:disabled { filter: grayscale(0.8) brightness(0.7); cursor: default; }
+#tambo-dialog button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 520px) {
+  .tambo-item { grid-template-columns: 34px 1fr; }
+  .tambo-item button { grid-column: 2; justify-self: start; }
+}
+
+/* Ingreso por estudiante */
+#auth-dialog { margin: auto; width: min(360px, 92vw); padding: 20px; color: var(--text-light); background: #141a28; }
+#auth-dialog::backdrop { background: #070b14; }
+#auth-form { display: flex; flex-direction: column; gap: 12px; }
+#auth-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+#auth-form input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--gold-primary); }
+#auth-error { min-height: 1.3em; color: #fde68a; }
+
+/* Pizarra visual matemática */
+#math-visual-aid { flex-direction: column; }
+.math-board-svg { display: block; width: 100%; height: clamp(64px, 15vh, 132px); }
+#battle-overlay #math-visual-aid { margin: 8px 0; padding: 6px; font-family: inherit; font-size: 0.8rem; }
+
+#tambo-preview { align-self: center; width: min(170px, 24vh); flex: none; }
+#tambo-preview[hidden] { display: none; }
